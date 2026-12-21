@@ -1,0 +1,6 @@
+{
+  "appId": "com.clipforge.studio",
+  "appName": "ClipForge",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
