@@ -22,7 +22,7 @@ jobs:
         run: |
           sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n<application#' android/app/src/main/AndroidManifest.xml
       - run: npx capacitor-assets generate --android --iconBackgroundColor '#14161e' --splashBackgroundColor '#000000'
-      - name: Add music picker
+      - name: Add native plugins
         run: cp native/*.java android/app/src/main/java/com/clipforge/studio/
       - run: npx cap sync android
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
