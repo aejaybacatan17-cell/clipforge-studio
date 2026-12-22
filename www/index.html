@@ -202,6 +202,7 @@ input[type=text]{border-radius:12px;padding:10px 12px}
 <div id="home" hidden><div class="hw"><div class="htop"><h2>ClipForge</h2><button data-nav="profile" aria-label="Profile"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-8 16-8 16 0"/></svg></button><button data-nav="settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button></div>
 <div id="hmain"><button id="hn" class="big">New project</button><button id="hi">Import media into current project</button><button id="hc" hidden></button></div><div id="hl"></div></div>
 <nav id="nav"><button data-nav="home">Home</button><button data-nav="projects">Projects</button><button data-nav="profile">Profile</button></nav></div>
+<input id="mf2" type="file" accept="image/*" hidden>
 <input id="sf" type="file" accept=".srt,text/plain" hidden>
 <div id="ts"></div>
 <script>
@@ -223,7 +224,7 @@ function toast(m,t){const d=document.createElement('div');d.textContent=m;if(t)d
 /* history */
 $('#dg').addEventListener('input',e=>{const v=e.target.dataset.fxv,c=find(sel);if(!v||!c)return;const[i,k]=v.split(':');if(k=='a')fxEdit(c,c.fx[i],+e.target.value);else c.fx[i][k]=k=='c'?e.target.value:+e.target.value;render()});
 $('#dg').addEventListener('change',e=>{if(e.target.dataset.fxv)commit()});
-$('#dg').addEventListener('click',e=>{const b=e.target.closest('[data-fxa]'),c=find(sel);if(!b||!c)return;const[op,i]=b.dataset.fxa.split(':'),f=c.fx[i];if(op=='key')return $('#kb').click();else if(op=='dup')c.fx.splice(+i+1,0,{...f,kf:(f.kf||[]).map(k=>({...k}))});else c.fx.splice(+i,1);commit();dgRender()});
+$('#dg').addEventListener('click',e=>{const b=e.target.closest('[data-fxa]'),c=find(sel);if(!b||!c)return;const[op,i]=b.dataset.fxa.split(':'),f=c.fx[i];if(op=='key')return $('#kb').click();else if(op=='dup')c.fx.splice(+i+1,0,{...f,kf:(f.kf||[]).map(k=>({...k}))});else c.fx.splice(+i,1);commit();dgRender();if(op=='dup'){const h=document.querySelectorAll('#dg h4')[+i+1];if(h)h.scrollIntoView({block:'start',behavior:'smooth'})}});
 async function extractAudio(c){const a=P.assets[c.asset],blob=await get('b:'+P.id+':'+c.asset);if(!blob)return toast('Could not read the video.','err');const id='a'+P.n++,name=a.name+' (audio)';P.assets[id]={...a,name,kind:'audio'};R[id]={url:URL.createObjectURL(blob),thumb:''};await put('b:'+P.id+':'+id,blob);P.tracks[3].push(mk({id:P.n++,asset:id,start:c.start,dur:c.dur,in:c.in,sp:c.sp,rp:c.rp,vol:c.vol,fi:c.fi,fo:c.fo,vk:(c.vk||[]).map(k=>({...k}))}));c.vol=0;c.vk=[];commit();toast('Audio extracted. The video is now muted.')}
 let FQ='';
 function fxFind(){document.querySelectorAll('#dg .tile[data-fx]').forEach(t=>{const c=find(sel),txt=c&&P.tracks[2].includes(c),k=t.dataset.fx,T=/^t(glow|shadow|3d|outline|rainbow|glitch)$/.test(k),ok=txt?T||['shake','jelly','pulse','zoomin','spin','swing','blur','hue','invert','sepia'].includes(k):!T;t.hidden=!ok||!t.textContent.toLowerCase().includes(FQ.toLowerCase())})}
@@ -433,7 +434,9 @@ function ui(){$('#pn').value=P.name;$('#ra').value=P.ratio;$('#rs').value=P.res|
 /* edit ops */
 function split(){const c=find(sel);if(!c)return toast('Select a clip first.');if(cur<=c.start+.1||cur>=c.start+c.dur-.1)return toast('Move the playhead inside the clip to split it.');
 const ti=P.tracks.findIndex(t=>t.includes(c)),n={...cl(c),id:P.n++,start:cur,dur:c.start+c.dur-cur,in:c.in+(cur-c.start)*c.sp};const off=cur-c.start,mv=k=>({...k,t:k.t-off});n.kf=n.kf.map(mv);n.vk=n.vk.map(mv);n.fx.forEach(f=>{f.kf=f.kf.map(mv);const st=f.st||0;f.st=Math.max(0,st-off);if(f.du)f.du=Math.max(.01,f.du-Math.max(0,off-st))});n.ai='';c.ao='';c.dur=cur-c.start;P.tracks[ti].push(n);sel=n.id;commit()}
-function dup(){const c=find(sel);if(!c)return;const ti=P.tracks.findIndex(t=>t.includes(c)),n={...cl(c),id:P.n++,start:c.start+c.dur};P.tracks[ti].push(n);sel=n.id;commit()}
+function dup(){const c=find(sel);if(!c)return;const tk=P.tracks.find(t=>t.includes(c)),at=c.start+c.dur,n={...cl(c),id:P.n++,start:at};
+for(const q of tk)if(q!==c&&q.start>=at-.05)q.start+=c.dur;
+tk.push(n);sel=n.id;cur=at;commit();const row=document.querySelector(`#tr .cl[data-id="${n.id}"]`);if(row)row.parentElement.scrollIntoView({block:'nearest'})}
 function del(){const c=find(sel);if(!c)return;const ti=P.tracks.findIndex(t=>t.includes(c));P.tracks[ti]=P.tracks[ti].filter(x=>x!==c);if(EL[c.id]&&EL[c.id].pause)EL[c.id].pause();delete EL[c.id];sel=null;commit()}
 $('#tx').onclick=()=>{const c=mk({id:P.n++,text:'Your text',start:cur,dur:3,size:72,color:'#ffffff',y:.3});P.tracks[2].push(c);sel=c.id;commit()};
 /* timeline drag */
@@ -530,7 +533,7 @@ else if(TAB=='fx'){const c=find(sel),rg=(i,k,n,v,lo,hi)=>`<label>${n}<input type
 d.innerHTML=((c&&c.fx)||[]).map((f,i)=>`<h4 style="margin:10px 0 4px">${FXN[f.k]}</h4>`+rg(i,'a','Strength',kv(f.kf,kTl(c),f.a),0,1)+rg(i,'sp','Speed',f.sp||1,.1,4)+rg(i,'st','Starts at (s)',f.st||0,0,c.dur)+rg(i,'du','Lasts (s, 0 = whole clip)',f.du||0,0,c.dur)+(f.k=='chroma'?`<input type="color" data-fxv="${i}:c" value="${f.c||'#00ff00'}">`:'')+`<div class="btns"><button data-fxa="key:${i}">${kAt(c)>=0?'◆− Keyframe':'◇+ Keyframe'}</button><button data-fxa="dup:${i}">&#10697; Duplicate effect</button><button data-fxa="rm:${i}">Remove</button></div>`).join('')+`<div class="btns"><button data-find="1">&#128269; Search</button></div><input type="text" id="fq" placeholder="Search effects" value="${FQ}"${FQ?'':' hidden'}><p class="m">Tap an effect to add it.</p><div class="grid">`+Object.entries(FXN).map(([k,n])=>`<button class="tile" data-fx="${k}"><canvas width="112" height="63" data-pv="fx:${k}"></canvas><span>${n}</span></button>`).join('')+'</div>';fxFind();pvStart()}
 else if(TAB=='fl')d.innerHTML='<p class="m">Tap a filter to apply it to the selected clip.</p><div class="grid">'+Object.keys(FL).map(k=>tile(`data-fl="${k}"`,TH['f'+k]||(TH['f'+k]=fxThumb(k,1,1)),k)).join('')+'</div>';
 else if(TAB=='tn'){d.innerHTML='<p class="m">Transitions play between two clips that touch. Add a second clip, then tap one.</p><div class="grid">'+TNS.map(([k,n])=>`<button class="tile" data-tn="${k}"><canvas width="112" height="63" data-pv="tn:${k}"></canvas><span>${n}</span></button>`).join('')+'</div>';pvStart()}
-else if(TAB=='st')d.innerHTML='<p class="m">Tap to add a sticker. For your own image stickers, import a PNG or WebP and add it to Overlay.</p><div class="grid">'+EMO.map(e=>`<button class="tile big" data-st="${e}">${e}</button>`).join('')+'</div>';
+else if(TAB=='st')d.innerHTML='<div class="btns"><button data-act="memefind">Find memes on Pinterest</button><button data-act="memeadd">Add meme, remove background</button></div><p class="m">Tap to add a sticker. For your own image stickers, import a PNG or WebP and add it to Overlay.</p><div class="grid">'+EMO.map(e=>`<button class="tile big" data-st="${e}">${e}</button>`).join('')+'</div>';
 else if(TAB=='cp')d.innerHTML='<div class="btns"><button data-act="capadd">Add caption</button><button data-act="srtin">Import SRT</button><button data-act="srtout">Export SRT</button></div>'+'<div class="grid">'+Object.entries(CS).map(([k,t])=>`<button class="tile" data-cs="${k}"><img src="${capThumb(k)}" alt=""><span>${t.n}</span></button>`).join('')+'</div><p class="m">Pick a style above. Captions are text clips on the Text track. Automatic captions need a speech-to-text service, which is not configured in this app.</p>';
 else d.innerHTML='<div class="btns"><button data-act="music">Add music</button><button data-act="rec">'+(mrec&&mrec.state=='recording'?'Stop recording':'Record voice')+'</button><button data-act="detach">Detach audio from selected video</button></div><p class="m">Fade in/out, speed ramps and volume are in the clip properties. Equalizer, reverb and noise reduction are not built yet.</p>'}
 $('#lb').onclick=()=>{$('#dr').hidden=false;dgRender();render()};$('#dc').onclick=()=>$('#dr').hidden=true;
@@ -540,7 +543,7 @@ if(d.an){if(!c||ti>2)return toast('Add or select a clip first.','err');const[k,v
 else if(d.fx||d.fl||d.tn){if(!c||ti>(d.fx?2:1))return toast('Select a video or image clip first.','err');if(d.fx&&!c.fx.some(f=>f.k==d.fx))c.fx.push({k:d.fx,a:.6,c:'#00ff00'});if(d.fl)c.fl=c.fl==d.fl?'':d.fl;if(d.tn)c.tn=d.tn;commit();dgRender();document.querySelectorAll('#dg .tile').forEach(t=>t.classList.toggle('on',c.fx.some(f=>f.k==t.dataset.fx)||(!!t.dataset.fl&&c.fl==t.dataset.fl)||(!!t.dataset.tn&&c.tn==t.dataset.tn)));if(d.tn)demo(c.start+c.dur-c.td,c.start+c.dur+c.td);else demo(c.start,c.start+Math.min(c.dur,2))}
 else if(d.st){const n=mk({id:P.n++,text:d.st,start:cur,dur:3,size:160,color:'#ffffff',y:0,st:1});P.tracks[2].push(n);sel=n.id;commit()}
 else if(d.act=='capadd'){const n=mk({id:P.n++,text:'Caption',start:cur,dur:2.5,size:54,color:'#ffffff',y:.38,cap:1});P.tracks[2].push(n);sel=n.id;commit()}
-else if(d.act=='srtin')$('#sf').click();else if(d.act=='srtout')srtOut();else if(d.act=='music'){$('#dr').hidden=true;pickAudio()}else if(d.act=='rec'){recToggle()}
+else if(d.act=='memefind')window.open('https://www.pinterest.com/search/pins/?q=meme%20sticker%20white%20background','_blank');else if(d.act=='memeadd')$('#mf2').click();else if(d.act=='srtin')$('#sf').click();else if(d.act=='srtout')srtOut();else if(d.act=='music'){$('#dr').hidden=true;pickAudio()}else if(d.act=='rec'){recToggle()}
 else if(d.act=='detach'){if(!c||ti>1||P.assets[c.asset].kind!='video')return toast('Select a video clip first.','err');P.tracks[3].push({...cl(c),id:P.n++,fx:[],kf:[],tn:'',mk:''});c.vol=0;commit();toast('Audio moved to the Audio track.')}};
 function anPrev(cv2,key,t){const[k,v]=key.split(':'),x=cv2.getContext('2d'),o={a:1,dx:0,dy:0,s:1,sx:1,ty:null,r:0,w:null,ci:null,bl:0,fl:0,gl:0},u=Math.min(1,(t%1.8)/1.1);
 if(v){if(k=='al')lp(v,t,o);else ap(v,E(k=='ai'?u:1-u,'o'),o)}
@@ -557,7 +560,7 @@ x.translate(56+(o.dx+(o.gl?Math.sin(t*60)*o.gl*.1:0))*112,31+o.dy*63);x.rotate(o
 function pvTick(now){if($('#dr').hidden||(TAB!='fx'&&TAB!='tn'))return;if(now-pvL>90){pvL=now;document.querySelectorAll('#dg canvas[data-pv]').forEach(c=>{const r=c.getBoundingClientRect();if(r.right>0&&r.left<innerWidth)pvDraw(c,c.dataset.pv,now/1000)})}pvR=requestAnimationFrame(pvTick)}
 function pvStart(){cancelAnimationFrame(pvR);pvL=0;pvR=requestAnimationFrame(pvTick)}
 /* background removal: MediaPipe selfie segmentation (people only, downloads the model on first use) */
-const MP=isApp()?'mp/':'https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/';
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/';
 let SEG=null,segP=null,segJob=null;const CUT={};
 function loadSeg(){return segP||(segP=new Promise((res,rej)=>{const sc2=document.createElement('script');sc2.src=MP+'selfie_segmentation.js';sc2.crossOrigin='anonymous';sc2.onerror=rej;sc2.onload=async()=>{try{const g=new window.SelfieSegmentation({locateFile:f=>MP+f});g.setOptions({modelSelection:1});g.onResults(r=>{const j=segJob;if(!j)return;const o=document.createElement('canvas');o.width=r.image.width;o.height=r.image.height;const x=o.getContext('2d');x.drawImage(r.segmentationMask,0,0,o.width,o.height);x.globalCompositeOperation='source-in';x.drawImage(r.image,0,0,o.width,o.height);CUT[j.id]={cv:o,key:j.key}});await g.initialize();SEG=g;res(g)}catch(e){rej(e)}};document.head.append(sc2)}).catch(e=>{segP=null;throw e}))}
 function bgCut(c,e){const key=c.asset+':'+(e.currentTime===undefined?'img':e.currentTime.toFixed(2)),have=CUT[c.id];
@@ -619,6 +622,21 @@ $('#tb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=b.d
 if(['an','tn','fx','fl'].includes(g)){const c=find(sel),vis=c&&(P.tracks[0].includes(c)||P.tracks[1].includes(c)||((g=='an'||g=='fx')&&P.tracks[2].includes(c)));
 if(!vis){const list=[...P.tracks[0],...P.tracks[1]],n=list.find(q=>cur>=q.start&&cur<q.start+q.dur)||list[0];if(n){sel=n.id;rTL();rP()}}}
 TAB=g;$('#dr').hidden=false;dgRender()};
+/* meme stickers: erase a plain background starting from the edges */
+async function cutMeme(file){const img=await createImageBitmap(file),k=Math.min(1,800/Math.max(img.width,img.height)),W=Math.round(img.width*k),H=Math.round(img.height*k),c=document.createElement('canvas');c.width=W;c.height=H;
+const x=c.getContext('2d');x.drawImage(img,0,0,W,H);const d=x.getImageData(0,0,W,H),p=d.data,refs=[0,W-1,(H-1)*W,H*W-1].map(j=>[p[j*4],p[j*4+1],p[j*4+2]]),seen=new Uint8Array(W*H),st=[];let cut=0;
+const add=j=>{if(seen[j])return;seen[j]=1;const i=j*4;if(p[i+3]<10||refs.some(r=>Math.hypot(p[i]-r[0],p[i+1]-r[1],p[i+2]-r[2])<45))st.push(j)};
+for(let a=0;a<W;a++){add(a);add((H-1)*W+a)}for(let a=0;a<H;a++){add(a*W);add(a*W+W-1)}
+while(st.length){const j=st.pop(),a=j%W;p[j*4+3]=0;cut++;if(a)add(j-1);if(a<W-1)add(j+1);if(j>=W)add(j-W);if(j<W*(H-1))add(j+W)}
+x.putImageData(d,0,0);if(cut<W*H*.03)toast('Background is not plain. Select the sticker and tap Remove BG (people only).');
+return new Promise(r=>c.toBlob(r,'image/png'))}
+$('#mf2').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const b=await cutMeme(f);OVR=true;await addAsset(new File([b],'Meme sticker.png',{type:'image/png'}))}catch(err){toast('Could not open that image.','err')}OVR=false};
+/* save a finished file: share sheet in the Android app, download in a browser */
+const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(b)});
+async function saveOut(blob,a){if(!isApp()){document.body.append(a);a.click();a.remove();return}
+try{const{Filesystem,Share}=window.Capacitor.Plugins,o={path:a.download,directory:'CACHE'},N=786432;
+await Filesystem.writeFile({...o,data:await b64(blob.slice(0,N))});for(let i=N;i<blob.size;i+=N)await Filesystem.appendFile({...o,data:await b64(blob.slice(i,i+N))});
+const{uri}=await Filesystem.getUri(o);await Share.share({title:a.download,files:[uri]})}catch(e){if(!/cancel/i.test(e&&e.message||''))toast('Could not save: '+(e&&e.message||e),'err')}}
 /* captions */
 const CS={classic:{n:'Classic',f:'#ffffff',s:'#000'},pop:{n:'Yellow pop',f:'#ffe600',s:'#000',w:4},neon:{n:'Neon blue',f:'#ffffff',g:'#2ab4ff'},box:{n:'Dark box',f:'#ffffff',b:'rgba(0,0,0,.7)'},orange:{n:'Orange box',f:'#ffffff',b:'#e8590c'},clean:{n:'Clean',f:'#ffffff'}};
 function paintLine(x,c,ln,oy,fs){const t=CS[c.cs];if(!t){if(!c.st){x.lineWidth=fs/8;x.strokeStyle='#000';x.strokeText(ln,0,oy)}x.fillStyle=c.color||'#fff';x.fillText(ln,0,oy);return}
