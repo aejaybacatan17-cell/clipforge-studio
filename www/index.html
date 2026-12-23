@@ -220,7 +220,7 @@ header{padding-top:4px;border-bottom:1px solid var(--b)}
 <button id="ex" class="pri">Export</button>
 </header>
 <main>
-<aside id="lib"><button class="x" data-close>Close</button><h4>Media</h4><button id="mm" style="width:100%">Photos and videos</button><button id="mi" style="width:100%;margin-top:6px">Images</button><button id="ma" style="width:100%;margin-top:6px">Music</button><input id="ii" type="file" multiple accept="image/*" hidden><input id="fi" type="file" multiple accept="image/*,video/*" hidden><input id="ai" type="file" multiple accept="audio/*" hidden><input id="mq" type="text" placeholder="Search media" style="margin-top:8px"><div id="mf"><button data-f="">All</button><button data-f="video">Video</button><button data-f="image">Photo</button><button data-f="audio">Audio</button></div><div id="al"></div><div id="mb"><button data-m="add" class="pri">Add</button><button data-m="over">Overlay</button><button data-m="rm">Delete</button></div></aside>
+<aside id="lib"><button class="x" data-close>Close</button><h4>Media</h4><button id="mm" style="width:100%">Photos and videos</button><button id="mi" style="width:100%;margin-top:6px">Images</button><button id="ma" style="width:100%;margin-top:6px">Music</button><input id="ii" type="file" multiple accept="image/*" hidden><input id="fi" type="file" multiple accept="image/*,video/*" hidden><input id="audioFile" type="file" multiple accept="audio/*" hidden><input id="mq" type="text" placeholder="Search media" style="margin-top:8px"><div id="mf"><button data-f="">All</button><button data-f="video">Video</button><button data-f="image">Photo</button><button data-f="audio">Audio</button></div><div id="al"></div><div id="mb"><button data-m="add" class="pri">Add</button><button data-m="over">Overlay</button><button data-m="rm">Delete</button></div></aside>
 <section id="pv"><div id="cw"><canvas id="cv" width="1280" height="720"></canvas><button id="em" class="pri">+ Add video or photo</button></div>
 <div id="bar"><button id="pl" aria-label="Play or pause">▶</button><button id="b0">Restart</button><button id="sp2">Split</button><button id="tx">Add text</button><label style="margin:0"><input type="checkbox" id="sn" checked> Snap</label><span id="tm">0:00.0 / 0:00.0</span><span class="sp"></span><label style="margin:0">Zoom <input id="zm" type="range" min="20" max="200" value="60"></label></div></section>
 <aside id="pr"><button class="x" data-close>Close</button><h4>Properties</h4><div id="pp"></div></aside>
@@ -389,11 +389,11 @@ async function pickNative(run){try{const r=await run();await addPicked(r.files||
 const plugin=n=>isApp()&&window.Capacitor.Plugins&&window.Capacitor.Plugins[n];
 let OVR=false;
 function pickMedia(o){OVR=o===true;if(plugin('FilePicker'))return pickNative(()=>window.Capacitor.Plugins.FilePicker.pickMedia({limit:0,multiple:true}));$('#fi').click()}
-function pickAudio(){$('#ai').click()}
+function pickAudio(){$('#audioFile').click()}
 function pickImage(){if(plugin('FilePicker'))return pickNative(()=>window.Capacitor.Plugins.FilePicker.pickFiles({types:['image/*'],limit:0}));$('#ii').click()}
 $('#ii').onchange=async e=>{for(const f of e.target.files)await addAsset(f);e.target.value=''};
 $('#mi').onclick=pickImage;$('#mm').onclick=pickMedia;$('#ma').onclick=pickAudio;
-$('#ai').onchange=async e=>{for(const f of e.target.files)await addAsset(f);e.target.value=''};
+$('#audioFile').onchange=async e=>{for(const f of e.target.files)await addAsset(f);e.target.value=''};
 $('#fi').onchange=async e=>{for(const f of e.target.files)await addAsset(f);e.target.value=''};
 function getEl(c){if(EL[c.id])return EL[c.id];const a=P.assets[c.asset],r=R[c.asset];if(!a||!r)return null;let e;
 if(a.kind=='image'){e=new Image();e.onload=()=>draw()}else{e=document.createElement(a.kind=='video'?'video':'audio');e.preload='auto';e.playsInline=true;e.onseeked=()=>{if(!playing)draw()};e.onloadeddata=()=>draw()}
